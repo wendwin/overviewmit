@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% block title %}Seller Dashboard - Overview{% endblock %}
+
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div id="chartDataContainer" 
+     data-labels='{{ labels_seller | tojson if labels_seller else "[]" }}'
+     data-values-aktual='{{ values_aktual | tojson if values_aktual else "[]" }}'
+     data-values-prediksi='{{ values_prediksi | tojson if values_prediksi else "[]" }}'
+     class="hidden">
+</div>
+
+<div class="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div>
+        <h2 class="text-2xl font-bold text-gray-800">Selamat Datang di Ruang Kerja Seller ({{ store_name }})</h2>
+        <p class="text-sm text-gray-500">Pantau perkembangan histori volume penjualan produk dan performa toko Anda secara real-time.</p>
+    </div>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+    <div class="p-5 border-b border-gray-100 bg-gray-50/70 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <h3 class="font-bold text-gray-700">Grafik Perkembangan Tren Penjualan Bulanan</h3>
+        <div class="flex items-center space-x-6 text-xs font-semibold">
+            <span class="flex items-center text-red-600">
+                <span class="w-3 h-1 bg-red-600 inline-block mr-1.5 rounded-sm"></span> Volume Penjualan Aktual
+            </span>
+            <span class="flex items-center text-emerald-600">
+                <span class="w-3 h-1 bg-emerald-500 inline-block mr-1.5 rounded-sm" style="border-top: 1px dashed #10b981;"></span> Proyeksi Kebutuhan Stok (Model)
+            </span>
+        </div>
+    </div>
+    <div class="p-6">
+        <div id="emptyState" class="hidden flex flex-col items-center justify-center py-12 text-center">
+            <p class="text-base font-medium text-gray-600">Tidak ada data transaksi yang ditemukan untuk cabang Anda.</p>
+            <p class="text-xs text-gray-400 mt-1">Silakan lakukan unggah berkas rekam penjualan terlebih dahulu melalui menu di sidebar.</p>
+        </div>
+
+        <div id="chartWrapper" class="relative w-full" style="height: 400px;">
+            <canvas id="trenPenjualanSellerChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const container = document.getElementById('chartDataContainer');
+        
+        let labelsSeller = [];
+        let valuesAktual = [];
+        let valuesPrediksi = [];
+        
+        try {
+            labelsSeller = JSON.parse(container.getAttribute('data-labels') || '[]');
+            valuesAktual = JSON.parse(container.getAttribute('data-values-aktual') || '[]');
+            valuesPrediksi = JSON.parse(container.getAttribute('data-values-prediksi') || '[]');
+        } catch (e) {
+            console.error("Gagal memuat atau melakukan parsing data JSON Dashboard Seller:", e);
+        }
+
+        // Validasi ketersediaan data untuk mengendalikan empty state komponen
+        if (labelsSeller.length === 0 || valuesAktual.length === 0) {
+            document.getElementById('chartWrapper').classList.add('hidden');
+            document.getElementById('emptyState').classList.remove('hidden');
+            return;
+        }
+
+        const ctx = document.getElementById('trenPenjualanSellerChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labelsSeller,
+                datasets: [
+                    {
+                        label: 'Volume Penjualan Aktual',
+                        data: valuesAktual,
+                        borderColor: '#dc2626', // Warna Merah Le Rouge (red-600)
+                        backgroundColor: 'rgba(220, 38, 38, 0.05)',
+                        fill: true,
+                        tension: 0.3,
+                        borderWidth: 3,
+                        pointBackgroundColor: '#dc2626',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        spanGaps: false // Mencegah grafik turun mendadak ke angka 0 di pilar bulan depan
+                    },
+                    {
+                        label: 'Proyeksi Kebutuhan Stok',
+                        data: valuesPrediksi,
+                        borderColor: '#10b981', // Warna Hijau Proyeksi (emerald-500)
+                        backgroundColor: 'transparent',
+                        fill: false,
+                        tension: 0.3,
+                        borderWidth: 2.5,
+                        borderDash: [6, 4], // Memberikan efek garis putus-putus untuk indikator peramalan
+                        pointBackgroundColor: '#10b981',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        spanGaps: true // Memastikan garis proyeksi tetap terhubung ke titik bulan depan
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { 
+                        display: false // Dimatikan karena sudah menggunakan kontainer legend HTML kustom di atas
+                    },
+                    tooltip: {
+                        backgroundColor: '#1e293b',
+                        padding: 12,
+                        cornerRadius: 8,
+                        displayColors: true,
+                        bodyFont: { family: 'Inter, sans-serif' },
+                        titleFont: { family: 'Inter, sans-serif', weight: 'bold' },
+                        callbacks: {
+                            // Mencegah nilai null memunculkan teks kosong yang mengganggu visual tooltip
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (context.parsed.y !== null) {
+                                    label += ': ' + context.parsed.y + ' Pcs';
+                                    return label;
+                                }
+                                return null; // Jika data aktual bernilai null, tooltip baris aktual tidak akan ditampilkan
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#6b7280', font: { family: 'Inter, sans-serif', size: 11 } }
+                    },
+                    y: {
+                        grid: { color: '#f3f4f6' },
+                        ticks: { beginAtZero: true, precision: 0, color: '#6b7280', font: { family: 'Inter, sans-serif', size: 11 } }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

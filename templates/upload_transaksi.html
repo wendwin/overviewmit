@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Upload Transaksi - Overview{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <h2 class="text-2xl font-bold text-gray-800">Unggah Berkas Transaksi</h2>
+    <p class="text-sm text-gray-500">Kirim data penjualan bulanan toko untuk memperbarui model algoritma analisis stok.</p>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for category, msg in messages %}
+      <div class="p-4 rounded-xl mb-6 text-sm flex items-center space-x-2 {% if category == 'success' %}bg-emerald-50 border border-emerald-200 text-emerald-700{% else %}bg-red-50 border border-red-200 text-red-700{% endif %}">
+          <i class="fa-solid {% if category == 'success' %}fa-circle-check{% else %}fa-circle-exclamation{% endif %}"></i>
+          <span class="font-semibold">{{ msg }}</span>
+      </div>
+    {% endfor %}
+  {% endif %}
+{% endwith %}
+
+<div class="grid grid-cols-1 gap-8">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="p-5 border-b border-gray-100 bg-gray-50/70">
+            <h3 class="font-bold text-gray-700 flex items-center space-x-2">
+                <i class="fa-solid fa-file-excel text-emerald-600"></i>
+                <span>Formulir Unggah Dokumen Transaksi (Cabang: {{ store_akses }})</span>
+            </h3>
+        </div>
+        <form id="uploadForm" method="POST" enctype="multipart/form-data" class="p-6 space-y-4 max-w-xl">
+            <div class="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-red-500 transition-colors bg-gray-50/50">
+                <i class="fa-solid fa-cloud-arrow-up text-4xl text-gray-400 mb-3"></i>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Pilih File Excel Penjualan Master</label>
+                <input type="file" name="file_excel" accept=".xlsx, .xls, .csv" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-red-50 file:text-red-700 hover:file:bg-red-100 cursor-pointer" required>
+                <p class="text-xs text-gray-400 mt-2">Mendukung format ekstensi dokumen .xlsx, .xls, atau .csv</p>
+            </div>
+            <button type="submit" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-6 rounded-lg transition-colors shadow text-sm flex items-center space-x-2">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>Jalankan Validasi & Proses Cleaning</span>
+            </button>
+        </form>
+    </div>
+    </div>
+
+<div id="loadingOverlay" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-sm w-full text-center space-y-4 border border-gray-100 transform scale-95 transition-all">
+        <div class="flex justify-center">
+            <div class="animate-spin rounded-full h-14 w-14 border-4 border-red-100 border-t-red-600"></div>
+        </div>
+        <div class="space-y-1">
+            <h3 id="loadingTitle" class="text-lg font-bold text-gray-800">Memproses Berkas Dokumen</h3>
+            <p id="loadingDesc" class="text-xs text-gray-500 px-2">Sistem sedang memvalidasi struktur tabel, membersihkan format harga, dan menyinkronkan nama produk ke database...</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('uploadForm').addEventListener('submit', function(e) {
+        const overlay = document.getElementById('loadingOverlay');
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+    });
+</script>
+{% endblock %}

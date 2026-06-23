@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% block title %}Histori Log Sistem - Overview{% endblock %}
+
+{% block content %}
+<div class="mb-8 border-b border-gray-100 pb-5">
+    <h2 class="text-2xl font-bold text-gray-900 tracking-tight">Pusat Histori Aktivitas Sistem</h2>
+    <p class="text-sm text-gray-500 mt-1">Menelusuri riwayat pelaporan berkas masuk atau log kalkulasi sistem secara berkala.</p>
+</div>
+
+<div class="border-b border-gray-200 mb-6 bg-white rounded-t-xl px-4 pt-2 shadow-sm">
+    <nav class="flex space-x-6" aria-label="Tabs">
+        <button onclick="toggleHistoryTab('tab-upload')" id="btn-tab-upload" class="border-b-2 border-red-600 text-red-600 px-1 pb-4 text-sm font-semibold focus:outline-none transition-all duration-200">
+            Riwayat Unggah Transaksi
+        </button>
+        <button onclick="toggleHistoryTab('tab-kalkulasi-log')" id="btn-tab-kalkulasi-log" class="border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 px-1 pb-4 text-sm font-medium focus:outline-none transition-all duration-200">
+            Log Proses Kalkulasi
+        </button>
+    </nav>
+</div>
+
+<div id="content-tab-upload" class="history-tab-content block space-y-4">
+    <div class="bg-white p-4 rounded-xl shadow-md border border-gray-200 flex flex-col sm:flex-row items-center gap-4">
+        <div class="relative flex-1 max-w-md w-full">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+            </span>
+            <input type="text" id="searchLogUpload" onkeyup="filterLogUpload()" placeholder="Cari nama berkas atau cabang..." class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-red-500 outline-none transition-all">
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
+        <div class="overflow-x-auto max-h-[500px] overflow-y-auto">
+            <table class="w-full text-left border-collapse" id="tableLogUpload">
+                <thead class="bg-gray-50 sticky top-0 border-b border-gray-200 shadow-sm z-10">
+                    <tr>
+                        <th class="p-4 text-xs font-bold text-gray-400 uppercase tracking-wider text-center w-16">No</th>
+                        <th class="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Waktu Aktivitas</th>
+                        <th class="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Kode Toko/Cabang</th>
+                        <th class="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Periode Transaksi</th>
+                        <th class="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Diunggah Oleh</th>
+                        <th class="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Nama Berkas File</th>
+                        <th class="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-right">Jumlah Record</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 text-sm">
+                    {% if upload_history %}
+                        {% for log in upload_history %}
+                        <tr class="hover:bg-red-50/30 transition-colors duration-150 upload-row">
+                            <td class="p-4 font-medium text-gray-400 text-center">{{ loop.index }}</td>
+                            <td class="p-4 text-gray-500 font-mono text-xs">{{ log.upload_date }}</td>
+                            <td class="p-4 font-bold text-red-600 cell-toko uppercase">{{ log.store_name }}</td>
+                            <td class="p-4">
+                                <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    {{ log.periode_bulan }}
+                                </span>
+                            </td>
+                            <td class="p-4 text-gray-600 font-medium">{{ log.username }}</td>
+                            <td class="p-4 text-gray-700 font-mono text-xs cell-file max-w-xs truncate" title="{{ log.file_name }}">{{ log.file_name }}</td>
+                            <td class="p-4 font-semibold text-gray-900 text-right font-mono">{{ log.total_rows }} baris</td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="7" class="p-12 text-center text-gray-400 font-medium bg-gray-50/50">
+                                <p class="text-base text-gray-500 mb-1">Rekam jejak log berkas masuk kosong.</p>
+                                <p class="text-xs text-gray-400">Belum ada riwayat berkas transaksi yang tersimpan di dalam sistem.</p>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="content-tab-kalkulasi-log" class="history-tab-content hidden space-y-4">
+    <div class="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead class="bg-gray-50 border-b border-gray-200 shadow-sm">
+                    <tr>
+                        <th class="p-4 text-xs font-bold text-gray-400 uppercase tracking-wider text-center w-16">No</th>
+                        <th class="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Nama Cabang / Toko</th>
+                        <th class="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Total Item Dihitung</th>
+                        <th class="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-right">Prediksi Tertinggi (Monthly Forecast)</th>
+                        <th class="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Status Sistem</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 text-sm">
+                    {% if rec_history %}
+                        {% for rec in rec_history %}
+                        <tr class="hover:bg-red-50/30 transition-colors duration-150">
+                            <td class="p-4 font-medium text-gray-400 text-center">{{ loop.index }}</td>
+                            <td class="p-4 font-bold text-gray-800 uppercase tracking-wide">{{ rec.store_name }}</td>
+                            <td class="p-4 text-center font-medium text-red-600 font-mono">{{ rec.total_item }} Varian Produk</td>
+                            <td class="p-4 text-right font-semibold text-emerald-600 font-mono">{{ rec.max_prediksi }} Pcs</td>
+                            <td class="p-4 text-center">
+                                <span class="px-3 py-1 text-xs font-semibold rounded-full bg-red-50 text-red-700 border border-red-100">
+                                    Aktif di Database
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="5" class="p-12 text-center text-gray-400 font-medium bg-gray-50/50">
+                                <p class="text-base text-gray-500 mb-1">Data riwayat ringkasan rekomendasi tidak ditemukan.</p>
+                                <p class="text-xs text-gray-400">Silakan lakukan proses kalkulasi terlebih dahulu pada menu Rekomendasi Stok.</p>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleHistoryTab(tabId) {
+        document.querySelectorAll('.history-tab-content').forEach(content => content.classList.add('hidden'));
+        document.getElementById('content-' + tabId).classList.remove('hidden');
+
+        const btnUpload = document.getElementById('btn-tab-upload');
+        const btnKalkulasiLog = document.getElementById('btn-tab-kalkulasi-log');
+
+        // Modifikasi className fungsi JavaScript untuk merubah orientasi warna aktif tab menu ke RED
+        if (tabId === 'tab-upload') {
+            btnUpload.className = "border-b-2 border-red-600 text-red-600 px-1 pb-4 text-sm font-semibold focus:outline-none transition-all duration-200";
+            btnKalkulasiLog.className = "border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 px-1 pb-4 text-sm font-medium focus:outline-none transition-all duration-200";
+        } else {
+            btnKalkulasiLog.className = "border-b-2 border-red-600 text-red-600 px-1 pb-4 text-sm font-semibold focus:outline-none transition-all duration-200";
+            btnUpload.className = "border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 px-1 pb-4 text-sm font-medium focus:outline-none transition-all duration-200";
+        }
+    }
+
+    function filterLogUpload() {
+        const query = document.getElementById('searchLogUpload').value.toLowerCase();
+        const rows = document.querySelectorAll('#tableLogUpload tbody .upload-row');
+
+        rows.forEach(row => {
+            const cabang = row.querySelector('.cell-toko').textContent.toLowerCase();
+            const file = row.querySelector('.cell-file').textContent.toLowerCase();
+            
+            if (cabang.includes(query) || file.includes(query)) {
+                row.style.display = "";
+            } else {
+                row.style.display = "none";
+            }
+        });
+    }
+</script>
+{% endblock %}
