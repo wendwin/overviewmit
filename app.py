@@ -592,7 +592,7 @@ def kelola_akses():
     cursor = conn.cursor(dictionary=True, buffered=True)
     
     if request.method == 'POST':
-        username = request.submit.form.get('username') or request.form.get('username')
+        username = request.form.get('username')
         password = request.form.get('password')
         role = request.form.get('role')
         assigned_store = request.form.get('assigned_store')
